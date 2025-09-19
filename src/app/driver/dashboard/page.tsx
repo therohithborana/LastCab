@@ -6,14 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { logout } from '@/app/actions';
 import { MapPin, LogOut, Power, PowerOff, Wifi, WifiOff } from 'lucide-react';
 
-const LOCATION_UPDATE_INTERVAL = 5000; // 5 seconds
-
 export default function DashboardPage() {
   const [isSharing, setIsSharing] = useState(false);
   const [currentPosition, setCurrentPosition] = useState<GeolocationPosition | null>(null);
   const [error, setError] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
-  const intervalIdRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleLocationError = (error: GeolocationPositionError) => {
     let message = 'An unknown error occurred.';
@@ -35,17 +32,20 @@ export default function DashboardPage() {
   };
 
   const postLocation = async (position: GeolocationPosition) => {
-    setError(null);
     const { latitude, longitude } = position.coords;
     try {
-      await fetch('/api/location', {
+      const response = await fetch('/api/location', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ lat: latitude, lng: longitude }),
       });
+      if (!response.ok) {
+        throw new Error('Server responded with an error');
+      }
       console.log('Location posted:', { latitude, longitude });
+      setError(null);
     } catch (fetchError) {
       console.error('Failed to post location:', fetchError);
       setError('Failed to send location to server.');
@@ -61,28 +61,16 @@ export default function DashboardPage() {
     setIsSharing(true);
     setError(null);
     
-    const options = { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 };
+    const options = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
 
-    // Get initial position and start interval
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setCurrentPosition(position);
-        postLocation(position);
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+    }
 
-        if (intervalIdRef.current) clearInterval(intervalIdRef.current);
-        intervalIdRef.current = setInterval(() => {
-          navigator.geolocation.getCurrentPosition(postLocation, handleLocationError, options);
-        }, LOCATION_UPDATE_INTERVAL);
-      },
-      handleLocationError,
-      options
-    );
-
-    // Watch for position changes for UI update
-    if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
     watchIdRef.current = navigator.geolocation.watchPosition(
       (position) => {
         setCurrentPosition(position);
+        postLocation(position);
       },
       handleLocationError,
       options
@@ -93,10 +81,6 @@ export default function DashboardPage() {
     if (watchIdRef.current !== null) {
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
-    }
-    if (intervalIdRef.current) {
-      clearInterval(intervalIdRef.current);
-      intervalIdRef.current = null;
     }
     setIsSharing(false);
     // We keep the last known position and error message on screen
