@@ -1,15 +1,14 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import Header from '@/components/header';
+import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const MapView = dynamic(() => import('@/components/map-view'), { 
   ssr: false,
-  loading: () => <Skeleton className="w-full h-full bg-card" />,
+  loading: () => <Skeleton className="w-full h-full" />,
 });
-
 
 export default function Home() {
   return (
