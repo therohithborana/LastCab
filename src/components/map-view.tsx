@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import { CabMarkerIcon } from './cab-marker';
 import { LatLng, LatLngExpression } from 'leaflet';
+import { Skeleton } from './ui/skeleton';
 
 type Location = {
   lat: number;
@@ -14,9 +15,42 @@ const POLLING_RATE = 5000; // 5 seconds
 const INITIAL_CENTER: Location = { lat: 37.7749, lng: -122.4194 };
 const INITIAL_ZOOM = 15;
 
-function MapUpdater() {
+
+function MapUpdater({ cabLocation }: { cabLocation: Location | null }) {
   const map = useMap();
+  useEffect(() => {
+    if (cabLocation) {
+      const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
+      // Fly to the new location
+      map.flyTo(newCenter, map.getZoom());
+    }
+  }, [cabLocation, map]);
+
+  return cabLocation ? (
+    <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
+  ) : null;
+}
+
+function Map({ cabLocation }: { cabLocation: Location | null }) {
+    return (
+        <MapContainer 
+            center={INITIAL_CENTER as LatLngExpression} 
+            zoom={INITIAL_ZOOM} 
+            scrollWheelZoom={true} 
+            style={{ height: '100%', width: '100%' }}
+        >
+            <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            <MapUpdater cabLocation={cabLocation} />
+        </MapContainer>
+    )
+}
+
+export default function MapView() {
   const [cabLocation, setCabLocation] = useState<Location | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchLocation = async () => {
@@ -30,6 +64,8 @@ function MapUpdater() {
         }
       } catch (error) {
         console.error('Failed to fetch cab location:', error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -38,38 +74,14 @@ function MapUpdater() {
 
     return () => clearInterval(intervalId);
   }, []);
-  
-  useEffect(() => {
-    if (cabLocation) {
-      const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
-      // Only fly to the location if it's different to avoid jitter
-      if (!map.getCenter().equals(newCenter)) {
-        map.flyTo(newCenter, map.getZoom());
-      }
-    }
-  }, [cabLocation, map]);
 
-  return cabLocation ? (
-    <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
-  ) : null;
-}
+  if (loading) {
+    return <Skeleton className="w-full h-full" />;
+  }
 
-
-export default function MapView() {
   return (
     <div className="w-full h-full">
-      <MapContainer 
-        center={INITIAL_CENTER as LatLngExpression} 
-        zoom={INITIAL_ZOOM} 
-        scrollWheelZoom={true} 
-        style={{ height: '100%', width: '100%' }}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapUpdater />
-      </MapContainer>
+      <Map cabLocation={cabLocation} />
     </div>
   );
 }
