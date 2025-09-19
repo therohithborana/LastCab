@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Map, AdvancedMarker } from '@vis.gl/react-google-maps';
-import { CabMarker } from './cab-marker';
-import { GOOGLE_MAPS_API_KEY } from '@/lib/config';
-import { AlertCircle } from 'lucide-react';
+import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import { CabMarkerIcon } from './cab-marker';
+import { LatLngExpression } from 'leaflet';
 
 type Location = {
   lat: number;
@@ -40,38 +39,21 @@ export default function MapView() {
 
     return () => clearInterval(intervalId);
   }, [cabLocation]);
-
-  if (!GOOGLE_MAPS_API_KEY) {
-    return (
-      <div className="flex items-center justify-center h-full bg-background">
-        <div className="text-center p-8 border rounded-lg shadow-md flex flex-col items-center gap-4">
-          <AlertCircle className="w-12 h-12 text-destructive" />
-          <h2 className="text-xl font-semibold">Map Service Unavailable</h2>
-          <p className="text-muted-foreground max-w-sm">
-            The Google Maps API key is missing. Please provide a valid API key in your environment configuration to display the map.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  
+  const currentPosition = cabLocation ? [cabLocation.lat, cabLocation.lng] as LatLngExpression : null;
 
   return (
     <div className="w-full h-full">
-      <Map
-        mapId="last-cab-map"
-        style={{ width: '100%', height: '100%' }}
-        defaultCenter={center}
-        center={cabLocation || center}
-        defaultZoom={15}
-        gestureHandling={'greedy'}
-        disableDefaultUI={true}
-      >
-        {cabLocation && (
-          <AdvancedMarker position={cabLocation}>
-            <CabMarker />
-          </AdvancedMarker>
+       <MapContainer center={center as LatLngExpression} zoom={15} scrollWheelZoom={true} style={{ height: '100%', width: '100%' }}>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {currentPosition && (
+          <Marker position={currentPosition} icon={CabMarkerIcon}>
+          </Marker>
         )}
-      </Map>
+      </MapContainer>
     </div>
   );
 }

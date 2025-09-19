@@ -1,1 +1,2 @@
-export const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
+// This file can be used for any public configuration.
+// Environment variables are loaded from .env.local
