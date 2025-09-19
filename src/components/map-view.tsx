@@ -14,26 +14,10 @@ const POLLING_RATE = 5000; // 5 seconds
 const INITIAL_CENTER: Location = { lat: 37.7749, lng: -122.4194 };
 const INITIAL_ZOOM = 15;
 
-function MapUpdater({ cabLocation }: { cabLocation: Location | null }) {
+function MapUpdater() {
   const map = useMap();
-  
-  useEffect(() => {
-    if (cabLocation) {
-      const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
-      // Fly to the new location with a smooth animation
-      map.flyTo(newCenter, map.getZoom());
-    }
-  }, [cabLocation, map]);
-
-  return cabLocation ? (
-    <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
-  ) : null;
-}
-
-
-export default function MapView() {
   const [cabLocation, setCabLocation] = useState<Location | null>(null);
-  
+
   useEffect(() => {
     const fetchLocation = async () => {
       try {
@@ -54,7 +38,24 @@ export default function MapView() {
 
     return () => clearInterval(intervalId);
   }, []);
+  
+  useEffect(() => {
+    if (cabLocation) {
+      const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
+      // Only fly to the location if it's different to avoid jitter
+      if (!map.getCenter().equals(newCenter)) {
+        map.flyTo(newCenter, map.getZoom());
+      }
+    }
+  }, [cabLocation, map]);
 
+  return cabLocation ? (
+    <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
+  ) : null;
+}
+
+
+export default function MapView() {
   return (
     <div className="w-full h-full">
       <MapContainer 
@@ -67,7 +68,7 @@ export default function MapView() {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <MapUpdater cabLocation={cabLocation} />
+        <MapUpdater />
       </MapContainer>
     </div>
   );
