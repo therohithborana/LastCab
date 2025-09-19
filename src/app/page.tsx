@@ -1,3 +1,5 @@
+'use client';
+
 import Header from '@/components/header';
 import MapView from '@/components/map-view';
 import { GOOGLE_MAPS_API_KEY } from '@/lib/config';
