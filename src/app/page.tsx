@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const MapView = dynamic(() => import('@/components/map-view'), { 
+const Map = dynamic(() => import('@/components/map'), { 
   ssr: false,
   loading: () => <Skeleton className="w-full h-full" />,
 });
@@ -15,7 +15,7 @@ export default function Home() {
     <div className="flex flex-col h-screen bg-background">
       <Header />
       <main className="flex-1 flex flex-col">
-          <MapView />
+          <Map />
       </main>
     </div>
   );
