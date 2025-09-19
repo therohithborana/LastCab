@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, createContext, useContext, PropsWithChildren } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import { CabMarkerIcon } from './cab-marker';
 import { LatLng, LatLngExpression } from 'leaflet';
@@ -11,44 +12,21 @@ type Location = {
   lng: number;
 };
 
+type LocationContextType = {
+  cabLocation: Location | null;
+  loading: boolean;
+};
+
+const LocationContext = createContext<LocationContextType>({
+  cabLocation: null,
+  loading: true,
+});
+
 const POLLING_RATE = 5000; // 5 seconds
 const INITIAL_CENTER: Location = { lat: 37.7749, lng: -122.4194 };
 const INITIAL_ZOOM = 15;
 
-
-function MapUpdater({ cabLocation }: { cabLocation: Location | null }) {
-  const map = useMap();
-  useEffect(() => {
-    if (cabLocation) {
-      const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
-      map.flyTo(newCenter, map.getZoom());
-    }
-  }, [cabLocation, map]);
-
-  return cabLocation ? (
-    <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
-  ) : null;
-}
-
-function Map({ cabLocation }: { cabLocation: Location | null }) {
-    return (
-        <MapContainer 
-            center={INITIAL_CENTER as LatLngExpression} 
-            zoom={INITIAL_ZOOM} 
-            scrollWheelZoom={true} 
-            className="dark-map"
-            style={{ height: '100%', width: '100%' }}
-        >
-            <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-            />
-            <MapUpdater cabLocation={cabLocation} />
-        </MapContainer>
-    )
-}
-
-export default function MapView() {
+function CabLocationProvider({ children }: PropsWithChildren<{}>) {
   const [cabLocation, setCabLocation] = useState<Location | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -75,13 +53,69 @@ export default function MapView() {
     return () => clearInterval(intervalId);
   }, []);
 
+  return (
+    <LocationContext.Provider value={{ cabLocation, loading }}>
+      {children}
+    </LocationContext.Provider>
+  );
+}
+
+
+function MapUpdater() {
+  const map = useMap();
+  const { cabLocation, loading } = useContext(LocationContext);
+  
+  useEffect(() => {
+    if (cabLocation) {
+      const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
+      // Only fly to the location if it's different from the current map center
+      // to avoid unnecessary movements.
+      if (!map.getCenter().equals(newCenter)) {
+        map.flyTo(newCenter, map.getZoom());
+      }
+    }
+  }, [cabLocation, map]);
+
+  if (loading || !cabLocation) {
+    return null;
+  }
+  
+  return (
+    <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
+  );
+}
+
+function Map() {
+  const { loading } = useContext(LocationContext);
+
   if (loading) {
     return <Skeleton className="w-full h-full bg-card" />;
   }
 
   return (
+      <MapContainer 
+          center={INITIAL_CENTER as LatLngExpression} 
+          zoom={INITIAL_ZOOM} 
+          scrollWheelZoom={true} 
+          className="dark-map"
+          style={{ height: '100%', width: '100%' }}
+      >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          />
+          <MapUpdater />
+      </MapContainer>
+  )
+}
+
+export default function MapView() {
+  return (
     <div className="w-full h-full">
-      <Map cabLocation={cabLocation} />
+      <CabLocationProvider>
+        <Map />
+      </CabLocationProvider>
     </div>
   );
 }
+
