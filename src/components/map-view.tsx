@@ -1,9 +1,10 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import { useState, useEffect, useRef } from 'react';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import { CabMarkerIcon } from './cab-marker';
-import { LatLngExpression } from 'leaflet';
+import { LatLng, LatLngExpression, Map } from 'leaflet';
 
 type Location = {
   lat: number;
@@ -11,11 +12,31 @@ type Location = {
 };
 
 const POLLING_RATE = 5000; // 5 seconds
+const INITIAL_CENTER: Location = { lat: 37.7749, lng: -122.4194 };
+const INITIAL_ZOOM = 15;
+
+function MapUpdater({ cabLocation }: { cabLocation: Location | null }) {
+  const map = useMap();
+  const isFirstLoad = useRef(true);
+
+  useEffect(() => {
+    if (cabLocation) {
+      const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
+      if (isFirstLoad.current) {
+        map.setView(newCenter, INITIAL_ZOOM);
+        isFirstLoad.current = false;
+      }
+    }
+  }, [cabLocation, map]);
+
+  return cabLocation ? (
+    <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
+  ) : null;
+}
 
 export default function MapView() {
   const [cabLocation, setCabLocation] = useState<Location | null>(null);
-  const [center, setCenter] = useState<Location>({ lat: 37.7749, lng: -122.4194 });
-
+  
   useEffect(() => {
     const fetchLocation = async () => {
       try {
@@ -24,9 +45,6 @@ export default function MapView() {
           const data = await response.json();
           if (data && typeof data.lat === 'number' && typeof data.lng === 'number') {
             setCabLocation(data);
-            if (!cabLocation) { // Center map on first valid location
-              setCenter(data);
-            }
           }
         }
       } catch (error) {
@@ -38,21 +56,21 @@ export default function MapView() {
     const intervalId = setInterval(fetchLocation, POLLING_RATE);
 
     return () => clearInterval(intervalId);
-  }, [cabLocation]);
-  
-  const currentPosition = cabLocation ? [cabLocation.lat, cabLocation.lng] as LatLngExpression : null;
+  }, []);
 
   return (
     <div className="w-full h-full">
-       <MapContainer center={center as LatLngExpression} zoom={15} scrollWheelZoom={true} style={{ height: '100%', width: '100%' }}>
+      <MapContainer 
+        center={INITIAL_CENTER as LatLngExpression} 
+        zoom={INITIAL_ZOOM} 
+        scrollWheelZoom={true} 
+        style={{ height: '100%', width: '100%' }}
+      >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        {currentPosition && (
-          <Marker position={currentPosition} icon={CabMarkerIcon}>
-          </Marker>
-        )}
+        <MapUpdater cabLocation={cabLocation} />
       </MapContainer>
     </div>
   );
