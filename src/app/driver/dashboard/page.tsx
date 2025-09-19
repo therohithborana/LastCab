@@ -83,22 +83,20 @@ export default function DashboardPage() {
       watchIdRef.current = null;
     }
     setIsSharing(false);
-    // We keep the last known position and error message on screen
   };
 
   useEffect(() => {
-    // Cleanup on component unmount
     return () => stopSharing();
   }, []);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md shadow-2xl">
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>
               <CardTitle className="text-2xl font-bold">Driver Dashboard</CardTitle>
-              <CardDescription>Manage your location sharing status.</CardDescription>
+              <CardDescription>Manage your location sharing status</CardDescription>
             </div>
             <form action={logout}>
               <Button variant="ghost" size="icon" aria-label="Logout">
@@ -110,15 +108,15 @@ export default function DashboardPage() {
         <CardContent className="space-y-6">
           <div className="flex flex-col items-center gap-4">
             {isSharing ? (
-              <Button onClick={stopSharing} variant="destructive" size="lg" className="w-full h-24 text-lg">
+              <Button onClick={stopSharing} variant="destructive" size="lg" className="w-full h-24 text-lg font-semibold">
                 <PowerOff className="mr-2 h-8 w-8" /> Stop Sharing
               </Button>
             ) : (
-              <Button onClick={startSharing} size="lg" className="w-full h-24 text-lg bg-green-600 hover:bg-green-700 text-white">
+              <Button onClick={startSharing} size="lg" className="w-full h-24 text-lg font-semibold text-primary-foreground hover:bg-primary/90">
                 <Power className="mr-2 h-8 w-8" /> Start Sharing
               </Button>
             )}
-            <div className={`p-4 rounded-md w-full text-center ${isSharing && !error ? 'bg-green-600/10 text-green-400' : 'bg-destructive/10 text-destructive'}`}>
+            <div className={`p-4 rounded-md w-full text-center font-medium ${isSharing && !error ? 'bg-green-600/20 text-green-400' : 'bg-destructive/20 text-destructive'}`}>
               {isSharing && !error ? (
                 <div className="flex items-center justify-center gap-2"><Wifi className="h-5 w-5 animate-pulse" /> Live</div>
               ) : (
@@ -127,13 +125,13 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="space-y-2 text-sm text-muted-foreground p-4 border rounded-lg min-h-[100px]">
-            <h3 className="font-semibold text-foreground flex items-center gap-2"><MapPin className="h-4 w-4" /> Current Position</h3>
+          <div className="space-y-2 text-sm text-muted-foreground p-4 border rounded-lg min-h-[100px] bg-background/30">
+            <h3 className="font-semibold text-foreground flex items-center gap-2"><MapPin className="h-4 w-4" /> Last Known Position</h3>
             {error && <p className="text-destructive font-medium">{error}</p>}
             {currentPosition ? (
               <>
-                <p>Latitude: {currentPosition.coords.latitude.toFixed(6)}</p>
-                <p>Longitude: {currentPosition.coords.longitude.toFixed(6)}</p>
+                <p>Latitude: <span className="font-mono text-foreground">{currentPosition.coords.latitude.toFixed(6)}</span></p>
+                <p>Longitude: <span className="font-mono text-foreground">{currentPosition.coords.longitude.toFixed(6)}</span></p>
               </>
             ) : (
               <p>{isSharing ? 'Acquiring location...' : 'Not available'}</p>

@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const MapView = dynamic(() => import('@/components/map-view'), { 
   ssr: false,
-  loading: () => <Skeleton className="w-full h-full" />,
+  loading: () => <Skeleton className="w-full h-full bg-card" />,
 });
 
 

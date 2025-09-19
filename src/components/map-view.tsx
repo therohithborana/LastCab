@@ -21,7 +21,6 @@ function MapUpdater({ cabLocation }: { cabLocation: Location | null }) {
   useEffect(() => {
     if (cabLocation) {
       const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
-      // Fly to the new location
       map.flyTo(newCenter, map.getZoom());
     }
   }, [cabLocation, map]);
@@ -37,11 +36,12 @@ function Map({ cabLocation }: { cabLocation: Location | null }) {
             center={INITIAL_CENTER as LatLngExpression} 
             zoom={INITIAL_ZOOM} 
             scrollWheelZoom={true} 
+            className="dark-map"
             style={{ height: '100%', width: '100%' }}
         >
             <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
             />
             <MapUpdater cabLocation={cabLocation} />
         </MapContainer>
@@ -76,7 +76,7 @@ export default function MapView() {
   }, []);
 
   if (loading) {
-    return <Skeleton className="w-full h-full" />;
+    return <Skeleton className="w-full h-full bg-card" />;
   }
 
   return (
