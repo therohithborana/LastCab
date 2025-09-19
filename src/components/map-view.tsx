@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import { CabMarkerIcon } from './cab-marker';
-import { LatLng, LatLngExpression, Map } from 'leaflet';
+import { LatLng, LatLngExpression } from 'leaflet';
 
 type Location = {
   lat: number;
@@ -17,15 +17,12 @@ const INITIAL_ZOOM = 15;
 
 function MapUpdater({ cabLocation }: { cabLocation: Location | null }) {
   const map = useMap();
-  const isFirstLoad = useRef(true);
-
+  
   useEffect(() => {
     if (cabLocation) {
       const newCenter = new LatLng(cabLocation.lat, cabLocation.lng);
-      if (isFirstLoad.current) {
-        map.setView(newCenter, INITIAL_ZOOM);
-        isFirstLoad.current = false;
-      }
+      // Fly to the new location with a smooth animation
+      map.flyTo(newCenter, map.getZoom());
     }
   }, [cabLocation, map]);
 
@@ -33,6 +30,7 @@ function MapUpdater({ cabLocation }: { cabLocation: Location | null }) {
     <Marker position={[cabLocation.lat, cabLocation.lng]} icon={CabMarkerIcon} />
   ) : null;
 }
+
 
 export default function MapView() {
   const [cabLocation, setCabLocation] = useState<Location | null>(null);
